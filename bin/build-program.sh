@@ -20,10 +20,11 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\n' > "${INTEROP_CALLS}"
 fi
 
 input_dir="${1%/}"
+bin_dir="$(cd "$(dirname "$0")" && pwd)"
 
 cd "${input_dir}" || exit 1
 
@@ -42,6 +43,15 @@ exit_code=$?
 # run-program.sh compiles main.raku again, so a warning is printed there.
 if [ "${exit_code}" -ne 0 ]; then
     printf '%s\n' "${output}" >&2
+    exit "${exit_code}"
 fi
 
-exit "${exit_code}"
+# .trace/main.raku is main.raku with calls that send each line it runs, and
+# bin/run-program.sh runs it. Checking it there, as it runs, precompiles the
+# modules for -I.., so the runs load them. If main.raku can't be traced, it runs untraced.
+cp "${bin_dir}/WorldsLineTrace.rakumod" .
+mkdir -p .trace
+if ! raku -I. "${bin_dir}/trace-lines.raku" main.raku > .trace/main.raku 2> /dev/null \
+    || ! (cd .trace && raku -I.. -c main.raku > /dev/null 2>&1); then
+    cp main.raku .trace/main.raku
+fi

@@ -54,7 +54,22 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program's output, error output and exit code are Raku's own.
 `bin/run-program-tests.sh` tests both scripts with the programs in `program-tests`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.executed_lines`, separated by tabs.
+
+While the program runs, it sends each line of `main.raku` before the line runs, as `@line_started` and the line.
+A line starts at each statement, inside subs, methods and blocks too, and several statements on one line make one `@line_started`.
+When a statement declares a variable with a value, assigns to a variable, or adds or takes one with `++` or `--`, the program sends `@variable_changed`, the line, the name with its sigil, and the value as `.raku` shows it, cut to 100 characters.
+Each time a sub, a method or a loop's block starts, its line starts again, and its parameters are sent against that line, so each turn of `for ^3 -> $i` sends `$i`.
+After 10,000 lines the program sends `@lines_stopped` and the line, and carries on without being traced.
+
+Rakudo has no hook that is called on each line, so the build rewrites the program.
+`bin/trace-lines.raku` parses `main.raku` with RakuAST to find where each statement starts and ends, and writes a copy to `.trace/main.raku` with calls to `WorldsLineTrace` put in front of each statement, and after each statement that sets a variable.
+The calls are on the lines of the statements, so every line keeps its number.
+The build copies `bin/WorldsLineTrace.rakumod` into the program's folder, and `bin/run-program.sh` runs `raku -I.. main.raku` in `.trace`, so errors and backtraces name `main.raku` and its lines as before.
+If `main.raku` can't be traced, the build copies it to `.trace` as it is.
+A package's body and a `BEGIN` block run while the program compiles, so only the subs and methods inside a package are traced.
+A statement with `if` or `for` after it, such as `$x = 1 if $y`, sends no variable.
+A 10,000-line trace of a loop that sets two variables on each turn takes about 1.1 seconds.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests

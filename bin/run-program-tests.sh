@@ -14,7 +14,7 @@
 set -uo pipefail
 
 # bin/run-program.sh sends this line before the program starts.
-launched=$'@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n'
+launched=$'@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\n'
 exit_code=0
 
 function fail {
@@ -41,7 +41,7 @@ function check {
   mkfifo "${work_dir}/calls" "${work_dir}/replies"
 
   INTEROP_CALLS="${work_dir}/calls" INTEROP_REPLIES="${work_dir}/replies" \
-    bin/run-program.sh "${maze_dir}" > "${work_dir}/output" 2>&1 &
+    bin/run-program.sh "${program_dir:-${maze_dir}}" > "${work_dir}/output" 2>&1 &
   local pid=$!
 
   exec 3< "${work_dir}/calls" 4> "${work_dir}/replies"
@@ -77,20 +77,26 @@ else
 fi
 
 check "calls carry their lines and replies reach the program" \
-  "${launched}"$'program_started\t0\nmove\t3\ncan_move\t4\nturn_left\t5\n' "finished" 3 \
+  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n@line_started\t4\ncan_move\t4\n@line_started\t5\nturn_left\t5\n@line_started\t10\n@line_started\t11\n' "finished" 3 \
   'ok' 'ok' 'ok\ttrue' 'ok'
 
 check "a false reply takes the other branch" \
-  "${launched}"$'program_started\t0\nmove\t3\ncan_move\t4\nturn_right\t8\n' "finished" 3 \
+  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n@line_started\t4\ncan_move\t4\n@line_started\t8\nturn_right\t8\n@line_started\t10\n@line_started\t11\n' "finished" 3 \
   'ok' 'ok' 'ok\tfalse' 'ok'
 
 check "an error reply stops the program with exit code 1" \
-  "${launched}"$'program_started\t0\nmove\t3\n' "" 1 \
+  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n' "" 1 \
   'ok' 'error\tYou walked into a wall'
 
 check "a done reply stops the program with exit code 0" \
-  "${launched}"$'program_started\t0\nmove\t3\n' "" 0 \
+  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n' "" 0 \
   'ok' 'done'
+
+lines_dir="$(mktemp -d)"
+cp program-tests/lines/* "${lines_dir}"
+bin/build-program.sh "${lines_dir}" > /dev/null 2>&1
+program_dir="${lines_dir}" check "each line that runs, and each variable that a line sets" \
+  "$(cat program-tests/lines/expected_calls.txt)"$'\n' "" 0 'ok' 'ok' 'ok' 'ok\ttrue'
 
 name="a compile error names its line and fails the build"
 build_output="$(bin/build-program.sh "${broken_dir}" 2>&1)"
