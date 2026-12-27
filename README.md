@@ -54,7 +54,15 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program's output, error output and exit code are Raku's own.
 `bin/run-program-tests.sh` tests both scripts with the programs in `program-tests`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.stdout_per_line`, separated by tabs.
+
+Each print reaches the caller as `@stdout_written`, with the line of `main.raku` that printed it and the text, in order with the world's calls.
+The text goes to the calls pipe in place of the program's output.
+Each call to `print`, `say`, `put` or `printf`, as a sub or as a method on `$*OUT`, is one event.
+A print inside a sub names the line in the sub, and a print from another file names the line in `main.raku` that led there.
+`bin/run-program.sh` loads `WorldsStdout` with `-MWorldsStdout` before `main.raku`, and it puts its own handle in place of `$*OUT`, which reads the line from Raku's backtrace.
+The build copies `bin/WorldsStdout.rakumod` into the program's folder, and checks `main.raku` with it loaded, so it is precompiled.
+Output to `$*ERR`, such as from `note`, is left alone.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests

@@ -20,10 +20,11 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\n' > "${INTEROP_CALLS}"
 fi
 
 input_dir="${1%/}"
+bin_dir="$(cd "$(dirname "$0")" && pwd)"
 
 cd "${input_dir}" || exit 1
 
@@ -36,7 +37,9 @@ export HOME='/tmp'
 unset INTEROP_CALLS INTEROP_REPLIES
 
 # raku -c compiles main.raku without running it, and precompiles each module it uses.
-output="$(raku -I. -c main.raku 2>&1)"
+# bin/run-program.sh loads WorldsStdout before main.raku, so it is precompiled here too.
+cp "${bin_dir}/WorldsStdout.rakumod" .
+output="$(raku -I. -MWorldsStdout -c main.raku 2>&1)"
 exit_code=$?
 
 # run-program.sh compiles main.raku again, so a warning is printed there.

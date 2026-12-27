@@ -25,7 +25,7 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\n' >&9
 fi
 
 input_dir="${1%/}"
@@ -35,4 +35,5 @@ cd "${input_dir}" || exit 1
 # HOME is set as in bin/build-program.sh, so the precompiled modules are used as they are.
 export HOME='/tmp'
 
-exec raku -I. main.raku
+# WorldsStdout puts a handle in place of the output that sends each print with its line.
+exec raku -I. -MWorldsStdout main.raku
