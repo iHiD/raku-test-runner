@@ -26,3 +26,13 @@ docker run \
     --workdir /opt/test-runner \
     --entrypoint /opt/test-runner/bin/run-tests.sh \
     exercism/raku-test-runner
+
+# Test bin/build-program.sh and bin/run-program.sh in the same image
+docker run \
+    --rm \
+    --network none \
+    --read-only \
+    --mount type=tmpfs,dst=/tmp \
+    --workdir /opt/test-runner \
+    --entrypoint /opt/test-runner/bin/run-program-tests.sh \
+    exercism/raku-test-runner
