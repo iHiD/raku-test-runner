@@ -98,6 +98,15 @@ bin/build-program.sh "${lines_dir}" > /dev/null 2>&1
 program_dir="${lines_dir}" check "each line that runs, and each variable that a line sets" \
   "$(cat program-tests/lines/expected_calls.txt)"$'\n' "" 0 'ok' 'ok' 'ok' 'ok\ttrue'
 
+# The trace leaves the statements inside brackets alone, because a call put in
+# front of them would become part of the list or the index.
+brackets_dir="$(mktemp -d)"
+cp program-tests/maze/Interop.rakumod program-tests/maze/Maze.rakumod "${brackets_dir}"
+printf 'use Maze;\n\nmy @steps = [1, 2];\nsay @steps[1];\nmove;\n' > "${brackets_dir}/main.raku"
+bin/build-program.sh "${brackets_dir}" > /dev/null 2>&1
+program_dir="${brackets_dir}" check "a list and an index keep their values" \
+  "${launched}"$'@line_started\t3\n@variable_changed\t3\t@steps\t[1, 2]\n@line_started\t4\n@line_started\t5\nprogram_started\t0\nmove\t5\n' "2" 0
+
 name="a compile error names its line and fails the build"
 build_output="$(bin/build-program.sh "${broken_dir}" 2>&1)"
 build_exit_code=$?

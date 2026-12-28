@@ -109,6 +109,9 @@ sub walk($node) {
                 else { walk($child) }
             });
         }
+        # The statements inside brackets, such as `[1, 2]` or `@a[0]`, are parts
+        # of an expression, so a call put in front of them would change its value.
+        when RakuAST::SemiList { $node.visit-children(&walk) }
         when RakuAST::StatementList { statements $node }
         default { $node.visit-children(&walk) }
     }
