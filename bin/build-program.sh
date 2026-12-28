@@ -20,10 +20,11 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\n' > "${INTEROP_CALLS}"
 fi
 
 input_dir="${1%/}"
+bin_dir="$(cd "$(dirname "$0")" && pwd)"
 
 cd "${input_dir}" || exit 1
 
@@ -33,10 +34,14 @@ export HOME='/tmp'
 
 # Checking main.raku loads the modules it uses, and runs any BEGIN block.
 # Nothing is listening on the pipes during a build, so their paths are removed.
+# Exceptions::Worlds sends a compile error to the calls pipe as data.
+export WORLDS_ERRORS_TO="${INTEROP_CALLS:-}" RAKU_EXCEPTIONS_HANDLER=Worlds
+mkdir -p Exceptions
+cp "${bin_dir}/Exceptions/Worlds.rakumod" Exceptions/
 unset INTEROP_CALLS INTEROP_REPLIES
 
 # raku -c compiles main.raku without running it, and precompiles each module it uses.
-output="$(raku -I. -c main.raku 2>&1)"
+output="$(raku -I. -MExceptions::Worlds -c main.raku 2>&1)"
 exit_code=$?
 
 # run-program.sh compiles main.raku again, so a warning is printed there.

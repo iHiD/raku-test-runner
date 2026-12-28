@@ -1,0 +1,6 @@
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.structured_errors
+program_started	0
+move	7
+@error_raised	runtime	4	X::Numeric::DivideByZero	Attempt to divide 1 by zero using div	file	main.raku	raw	Attempt to divide 1 by zero using div\n  in sub first-step at main.raku line 4\n  in block <unit> at main.raku line 8
+@error_frame_added	4	main.raku	first-step
+@error_frame_added	8	main.raku	
