@@ -63,7 +63,7 @@ If Rakudo reports several errors at once, each one is sent.
 If the program stops with an error that nothing catches, it sends `@error_raised` with the kind `runtime`, the line, the exception's class and its message, then one `@error_frame_added` for each place in `main.raku` that was running, innermost first, with the sub's name.
 
 Rakudo hands an error that nothing catches to `Exceptions::<name>` when `RAKU_EXCEPTIONS_HANDLER` names it and the class is loaded.
-The build copies `bin/Exceptions/Worlds.rakumod` into the program's folder, and the build and `bin/run-program.sh` set `RAKU_EXCEPTIONS_HANDLER=Worlds` and load it with `-MExceptions::Worlds`.
+The Dockerfile precompiles `bin/Exceptions/Worlds.rakumod`, and the build and `bin/run-program.sh` set `RAKU_EXCEPTIONS_HANDLER=Worlds` and load it with `-I/opt/test-runner/bin -MExceptions::Worlds`.
 It sends the events, and Rakudo then prints the error as it always does.
 The build removes `INTEROP_CALLS`, so it passes the pipe's path in `WORLDS_ERRORS_TO`.
 The interop layer's stop with `exit` sends no error.

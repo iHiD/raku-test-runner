@@ -29,6 +29,7 @@ if [ -n "${INTEROP_CALLS:-}" ]; then
 fi
 
 input_dir="${1%/}"
+bin_dir="$(cd "$(dirname "$0")" && pwd)"
 
 cd "${input_dir}" || exit 1
 
@@ -37,4 +38,4 @@ export HOME='/tmp'
 
 # Exceptions::Worlds sends an error that nothing catches to the calls pipe as data.
 export RAKU_EXCEPTIONS_HANDLER=Worlds
-exec raku -I. -MExceptions::Worlds main.raku
+exec raku -I. -I"${bin_dir}" -MExceptions::Worlds main.raku

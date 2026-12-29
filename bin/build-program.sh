@@ -34,14 +34,15 @@ export HOME='/tmp'
 
 # Checking main.raku loads the modules it uses, and runs any BEGIN block.
 # Nothing is listening on the pipes during a build, so their paths are removed.
-# Exceptions::Worlds sends a compile error to the calls pipe as data.
+# Exceptions::Worlds sends a compile error to the calls pipe as data. It is in
+# bin, and the Dockerfile precompiles it.
 export WORLDS_ERRORS_TO="${INTEROP_CALLS:-}" RAKU_EXCEPTIONS_HANDLER=Worlds
-mkdir -p Exceptions
-cp "${bin_dir}/Exceptions/Worlds.rakumod" Exceptions/
 unset INTEROP_CALLS INTEROP_REPLIES
 
 # raku -c compiles main.raku without running it, and precompiles each module it uses.
-output="$(raku -I. -MExceptions::Worlds -c main.raku 2>&1)"
+# The program's folder comes first on the module path, so Raku writes the
+# precompiled modules there.
+output="$(raku -I. -I"${bin_dir}" -MExceptions::Worlds -c main.raku 2>&1)"
 exit_code=$?
 
 # run-program.sh compiles main.raku again, so a warning is printed there.

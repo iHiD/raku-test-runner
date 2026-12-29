@@ -2,7 +2,7 @@
 # such an error to Exceptions::<name> when RAKU_EXCEPTIONS_HANDLER names it and
 # the class is loaded, which bin/build-program.sh and bin/run-program.sh do with
 # -MExceptions::Worlds. `process` returns True, so Rakudo then prints the error
-# as it always does. The build copies this file into the program's folder.
+# as it always does. The Dockerfile precompiles this file where it is, in bin.
 unit class Exceptions::Worlds;
 
 sub escape($text --> Str) {
