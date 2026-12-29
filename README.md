@@ -68,8 +68,8 @@ The calls are on the lines of the statements, so every line keeps its number.
 The script then compiles the copy without running it, as `raku -c` does, and writes it to `.trace/main.raku`.
 If that works, `main.raku` compiles too, so the build does no other check.
 If it doesn't, the build checks `main.raku` with `raku -c`, so any error names the student's own code, and if `main.raku` compiles, it copies it to `.trace` as it is, to run untraced.
-The Dockerfile precompiles both modules in `bin`, and `bin/run-program.sh` runs `raku -I<program folder> -I/opt/test-runner/bin main.raku` in `.trace`, so errors and backtraces name `main.raku` and its lines as before.
-Every step gives the program's folder by the same full path, because Raku files each precompiled module under the path given to `-I`.
+The Dockerfile precompiles both modules in `bin`, and `bin/run-program.sh` runs `raku -I.. -I/opt/test-runner/bin main.raku` in `.trace`, so errors and backtraces name `main.raku` and its lines as before.
+The script runs in `.trace` with `-I..` too, because Raku files each precompiled module under the path given to `-I`.
 A package's body and a `BEGIN` block run while the program compiles, so only the subs and methods inside a package are traced.
 A statement with `if` or `for` after it, such as `$x = 1 if $y`, sends no variable.
 A 10,000-line trace of a loop that sets two variables on each turn takes about 1.1 seconds.

@@ -3,7 +3,7 @@
 # with an error, and writes nothing, if either step fails. Doing both in one
 # process saves starting Raku and loading the program's modules a second time.
 #
-# Usage, in the program's folder: raku -I<folder> -I<bin> trace-lines.raku main.raku .trace/main.raku
+# Usage, in the program's .trace folder: raku -I.. -I<bin> trace-lines.raku ../main.raku main.raku
 use WorldsTraceLines;
 
 my $traced = trace-lines(slurp @*ARGS[0]);

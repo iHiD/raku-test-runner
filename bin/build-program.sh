@@ -37,24 +37,23 @@ unset INTEROP_CALLS INTEROP_REPLIES
 
 # WorldsLineTrace and WorldsTraceLines are in bin, and the Dockerfile
 # precompiles them. The program's folder comes first on the module path, so
-# Raku writes the precompiled copies of its own modules there. Raku files each
-# precompiled module under the path given to -I, so every step names the
-# folder the same way.
-program_dir="$(pwd)"
+# Raku writes the precompiled copies of its own modules there.
 
 # .trace/main.raku is main.raku with calls that send each line it runs, and
 # bin/run-program.sh runs it. bin/trace-lines.raku writes it, and checks that it
 # compiles, which runs any BEGIN block and precompiles each module it uses. If
-# that works, main.raku compiles too, so the build stops there.
+# that works, main.raku compiles too, so the build stops there. Raku files each
+# precompiled module under the path given to -I, so this runs in .trace with
+# -I.., as bin/run-program.sh does.
 mkdir -p .trace
-if raku -I"${program_dir}" -I"${bin_dir}" "${bin_dir}/trace-lines.raku" main.raku .trace/main.raku > /dev/null 2>&1; then
+if (cd .trace && raku -I.. -I"${bin_dir}" "${bin_dir}/trace-lines.raku" ../main.raku main.raku > /dev/null 2>&1); then
     exit 0
 fi
 
 # Otherwise main.raku is checked as it is, so any error names the student's own
 # code. raku -c compiles main.raku without running it, and precompiles each
 # module it uses.
-output="$(raku -I"${program_dir}" -I"${bin_dir}" -c main.raku 2>&1)"
+output="$(raku -I. -I"${bin_dir}" -c main.raku 2>&1)"
 exit_code=$?
 
 # run-program.sh compiles main.raku again, so a warning is printed there.

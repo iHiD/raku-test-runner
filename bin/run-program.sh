@@ -37,9 +37,6 @@ cd "${input_dir}" || exit 1
 export HOME='/tmp'
 
 # The build puts the traced copy of main.raku in .trace. Running it from there
-# keeps the file's name, main.raku, in errors and backtraces. The module path
-# names the program's folder as bin/build-program.sh does, so Raku finds the
-# modules it precompiled.
-program_dir="$(pwd)"
+# keeps the file's name, main.raku, in errors and backtraces.
 cd .trace || exit 1
-exec raku -I"${program_dir}" -I"${bin_dir}" main.raku
+exec raku -I.. -I"${bin_dir}" main.raku
