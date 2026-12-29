@@ -29,6 +29,7 @@ if [ -n "${INTEROP_CALLS:-}" ]; then
 fi
 
 input_dir="${1%/}"
+bin_dir="$(cd "$(dirname "$0")" && pwd)"
 
 cd "${input_dir}" || exit 1
 
@@ -36,4 +37,5 @@ cd "${input_dir}" || exit 1
 export HOME='/tmp'
 
 # WorldsStdout puts a handle in place of the output that sends each print with its line.
-exec raku -I. -MWorldsStdout main.raku
+# It is in bin, and the Dockerfile precompiles it.
+exec raku -I. -I"${bin_dir}" -MWorldsStdout main.raku

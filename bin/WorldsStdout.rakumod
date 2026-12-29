@@ -1,7 +1,7 @@
 # Puts a handle in place of the program's output that sends each print to the
 # calls pipe as @stdout_written, with the line of main.raku that printed it.
 # bin/run-program.sh loads this module with -MWorldsStdout before main.raku,
-# and bin/build-program.sh copies it into the program's folder.
+# and the Dockerfile precompiles it where it is, in bin.
 unit module WorldsStdout;
 
 sub escape(Str $text --> Str) {

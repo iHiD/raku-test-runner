@@ -61,7 +61,7 @@ The text goes to the calls pipe in place of the program's output.
 Each call to `print`, `say`, `put` or `printf`, as a sub or as a method on `$*OUT`, is one event.
 A print inside a sub names the line in the sub, and a print from another file names the line in `main.raku` that led there.
 `bin/run-program.sh` loads `WorldsStdout` with `-MWorldsStdout` before `main.raku`, and it puts its own handle in place of `$*OUT`, which reads the line from Raku's backtrace.
-The build copies `bin/WorldsStdout.rakumod` into the program's folder, and checks `main.raku` with it loaded, so it is precompiled.
+The Dockerfile precompiles `bin/WorldsStdout.rakumod`, and `bin/run-program.sh` loads it with `-I/opt/test-runner/bin`.
 Output to `$*ERR`, such as from `note`, is left alone.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
