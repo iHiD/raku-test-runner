@@ -63,10 +63,13 @@ Each time a sub, a method or a loop's block starts, its line starts again, and i
 After 10,000 lines the program sends `@lines_stopped` and the line, and carries on without being traced.
 
 Rakudo has no hook that is called on each line, so the build rewrites the program.
-`bin/trace-lines.raku` parses `main.raku` with RakuAST to find where each statement starts and ends, and writes a copy to `.trace/main.raku` with calls to `WorldsLineTrace` put in front of each statement, and after each statement that sets a variable.
+`bin/trace-lines.raku` uses `bin/WorldsTraceLines.rakumod`, which parses `main.raku` with RakuAST to find where each statement starts and ends, and puts calls to `WorldsLineTrace` in front of each statement, and after each statement that sets a variable.
 The calls are on the lines of the statements, so every line keeps its number.
-The build copies `bin/WorldsLineTrace.rakumod` into the program's folder, and `bin/run-program.sh` runs `raku -I.. main.raku` in `.trace`, so errors and backtraces name `main.raku` and its lines as before.
-If `main.raku` can't be traced, the build copies it to `.trace` as it is.
+The script then compiles the copy without running it, as `raku -c` does, and writes it to `.trace/main.raku`.
+If that works, `main.raku` compiles too, so the build does no other check.
+If it doesn't, the build checks `main.raku` with `raku -c`, so any error names the student's own code, and if `main.raku` compiles, it copies it to `.trace` as it is, to run untraced.
+The Dockerfile precompiles both modules in `bin`, and `bin/run-program.sh` runs `raku -I<program folder> -I/opt/test-runner/bin main.raku` in `.trace`, so errors and backtraces name `main.raku` and its lines as before.
+Every step gives the program's folder by the same full path, because Raku files each precompiled module under the path given to `-I`.
 A package's body and a `BEGIN` block run while the program compiles, so only the subs and methods inside a package are traced.
 A statement with `if` or `for` after it, such as `$x = 1 if $y`, sends no variable.
 A 10,000-line trace of a loop that sets two variables on each turn takes about 1.1 seconds.

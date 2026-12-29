@@ -32,12 +32,29 @@ cd "${input_dir}" || exit 1
 # path with each precompiled file and compiles the file again if the path differs.
 export HOME='/tmp'
 
-# Checking main.raku loads the modules it uses, and runs any BEGIN block.
 # Nothing is listening on the pipes during a build, so their paths are removed.
 unset INTEROP_CALLS INTEROP_REPLIES
 
-# raku -c compiles main.raku without running it, and precompiles each module it uses.
-output="$(raku -I. -c main.raku 2>&1)"
+# WorldsLineTrace and WorldsTraceLines are in bin, and the Dockerfile
+# precompiles them. The program's folder comes first on the module path, so
+# Raku writes the precompiled copies of its own modules there. Raku files each
+# precompiled module under the path given to -I, so every step names the
+# folder the same way.
+program_dir="$(pwd)"
+
+# .trace/main.raku is main.raku with calls that send each line it runs, and
+# bin/run-program.sh runs it. bin/trace-lines.raku writes it, and checks that it
+# compiles, which runs any BEGIN block and precompiles each module it uses. If
+# that works, main.raku compiles too, so the build stops there.
+mkdir -p .trace
+if raku -I"${program_dir}" -I"${bin_dir}" "${bin_dir}/trace-lines.raku" main.raku .trace/main.raku > /dev/null 2>&1; then
+    exit 0
+fi
+
+# Otherwise main.raku is checked as it is, so any error names the student's own
+# code. raku -c compiles main.raku without running it, and precompiles each
+# module it uses.
+output="$(raku -I"${program_dir}" -I"${bin_dir}" -c main.raku 2>&1)"
 exit_code=$?
 
 # run-program.sh compiles main.raku again, so a warning is printed there.
@@ -46,12 +63,5 @@ if [ "${exit_code}" -ne 0 ]; then
     exit "${exit_code}"
 fi
 
-# .trace/main.raku is main.raku with calls that send each line it runs, and
-# bin/run-program.sh runs it. Checking it there, as it runs, precompiles the
-# modules for -I.., so the runs load them. If main.raku can't be traced, it runs untraced.
-cp "${bin_dir}/WorldsLineTrace.rakumod" .
-mkdir -p .trace
-if ! raku -I. "${bin_dir}/trace-lines.raku" main.raku > .trace/main.raku 2> /dev/null \
-    || ! (cd .trace && raku -I.. -c main.raku > /dev/null 2>&1); then
-    cp main.raku .trace/main.raku
-fi
+# main.raku compiles but can't be traced, so it runs untraced.
+cp main.raku .trace/main.raku

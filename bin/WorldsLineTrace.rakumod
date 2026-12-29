@@ -1,5 +1,5 @@
 # The subs that main.raku calls as it runs, once bin/trace-lines.raku has put
-# the calls in. bin/build-program.sh copies this file into the program's folder.
+# the calls in. The Dockerfile precompiles this file where it is, in bin.
 unit module WorldsLineTrace;
 
 my constant LINE-LIMIT = 10_000;

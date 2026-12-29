@@ -29,6 +29,7 @@ if [ -n "${INTEROP_CALLS:-}" ]; then
 fi
 
 input_dir="${1%/}"
+bin_dir="$(cd "$(dirname "$0")" && pwd)"
 
 cd "${input_dir}" || exit 1
 
@@ -36,6 +37,9 @@ cd "${input_dir}" || exit 1
 export HOME='/tmp'
 
 # The build puts the traced copy of main.raku in .trace. Running it from there
-# keeps the file's name, main.raku, in errors and backtraces.
+# keeps the file's name, main.raku, in errors and backtraces. The module path
+# names the program's folder as bin/build-program.sh does, so Raku finds the
+# modules it precompiled.
+program_dir="$(pwd)"
 cd .trace || exit 1
-exec raku -I.. main.raku
+exec raku -I"${program_dir}" -I"${bin_dir}" main.raku

@@ -107,6 +107,36 @@ bin/build-program.sh "${brackets_dir}" > /dev/null 2>&1
 program_dir="${brackets_dir}" check "a list and an index keep their values" \
   "${launched}"$'@line_started\t3\n@variable_changed\t3\t@steps\t[1, 2]\n@line_started\t4\n@line_started\t5\nprogram_started\t0\nmove\t5\n' "2" 0
 
+# The build traces the program first, and checks main.raku itself only when
+# that fails, so an error still names the student's own line.
+syntax_dir="$(mktemp -d)"
+cp program-tests/maze/Interop.rakumod program-tests/maze/Maze.rakumod "${syntax_dir}"
+printf 'use Maze;\n\nmy $steps = ;\nmove;\n' > "${syntax_dir}/main.raku"
+name="a syntax error names its line and fails the build"
+build_output="$(bin/build-program.sh "${syntax_dir}" 2>&1)"
+build_exit_code=$?
+if [[ "${build_exit_code}" != 0 && "${build_output}" == *"main.raku:3"* && "${build_output}" == *"Malformed initializer"* ]]; then
+  echo "${name}: passed"
+else
+  fail "${name}" "exit code: ${build_exit_code}" "output: ${build_output}"
+fi
+
+# A BEGIN block runs while the build traces the program, and what it prints
+# stays out of the traced copy.
+begin_dir="$(mktemp -d)"
+cp program-tests/maze/Interop.rakumod program-tests/maze/Maze.rakumod "${begin_dir}"
+printf 'use Maze;\n\nBEGIN say "compiling";\nmove;\n' > "${begin_dir}/main.raku"
+name="a program with a BEGIN block that prints is traced"
+build_output="$(bin/build-program.sh "${begin_dir}" 2>&1)"
+build_exit_code=$?
+if [[ "${build_exit_code}" == 0 && -z "${build_output}" ]] \
+    && grep -q '^WorldsLineTrace::line(4);move;$' "${begin_dir}/.trace/main.raku" \
+    && ! grep -qx compiling "${begin_dir}/.trace/main.raku"; then
+  echo "${name}: passed"
+else
+  fail "${name}" "exit code: ${build_exit_code}" "output: ${build_output}" "trace: $(cat "${begin_dir}/.trace/main.raku")"
+fi
+
 name="a compile error names its line and fails the build"
 build_output="$(bin/build-program.sh "${broken_dir}" 2>&1)"
 build_exit_code=$?
