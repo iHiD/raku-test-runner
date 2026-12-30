@@ -12,4 +12,10 @@ COPY . .
 # the precompiled file and rechecks (and rewrites) it on load if the path differs.
 RUN HOME=/tmp raku -c bin/transform-results.raku && rm -rf /tmp/.raku
 
+# Precompile the Worlds modules in bin, which bin/build-program.sh and
+# bin/run-program.sh load with -I/opt/test-runner/bin.
+RUN cd bin && HOME=/tmp raku -I/opt/test-runner/bin \
+        $(find . -name '*.rakumod' | sed -e 's|^\./||' -e 's|\.rakumod$||' -e 's|/|::|g' -e 's|^|-M|') -e '' \
+    && rm -rf /tmp/.raku
+
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
