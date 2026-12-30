@@ -64,9 +64,12 @@ our sub trace-lines(Str $source --> Str) is export {
     # that the body belongs to, if each run of the body starts with it, with the
     # names of its parameters.
     sub statements($list, :$entry, :@parameters) {
+        # `use v6.d` must stay the first statement, and a pod block must start its
+        # own line, so neither gets a call in front of it.
         my @statements = $list.statements.grep({
             .origin && $_ !~~ RakuAST::Statement::Use | RakuAST::Statement::Need
                 | RakuAST::Statement::Import | RakuAST::Statement::Require | RakuAST::Statement::Empty
+                | RakuAST::Statement::LanguageVersion | RakuAST::Doc
         });
         my $before = $entry;
         for @statements.kv -> $index, $statement {
@@ -91,7 +94,11 @@ our sub trace-lines(Str $source --> Str) is export {
 
     sub walk($node) {
         given $node {
-            # A package's body and a BEGIN block run while the program compiles.
+            # A module's body runs in its place in the program, as `unit module` does
+            # for the rest of the file, so it is traced like the program's own lines.
+            when RakuAST::Module { $node.visit-children(&walk) }
+            # The body of a class, role or grammar declares its parts, and a BEGIN
+            # block runs while the program compiles.
             when RakuAST::Package | RakuAST::StatementPrefix::Phaser::Begin | RakuAST::StatementPrefix::Phaser::Check {
                 $node.visit-children(-> $child { walk-inside-package($child) });
             }
@@ -112,12 +119,13 @@ our sub trace-lines(Str $source --> Str) is export {
             # The statements inside brackets, such as `[1, 2]` or `@a[0]`, are parts
             # of an expression, so a call put in front of them would change its value.
             when RakuAST::SemiList { $node.visit-children(&walk) }
+            when RakuAST::Doc { }
             when RakuAST::StatementList { statements $node }
             default { $node.visit-children(&walk) }
         }
     }
 
-    # Inside a package only the routines are traced, because they run when they're called.
+    # Inside a class, role or grammar only the routines are traced, because they run when they're called.
     sub walk-inside-package($node) {
         if $node ~~ RakuAST::Routine { walk($node) }
         else { $node.visit-children(&walk-inside-package) }

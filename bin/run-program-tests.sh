@@ -107,6 +107,24 @@ bin/build-program.sh "${brackets_dir}" > /dev/null 2>&1
 program_dir="${brackets_dir}" check "a list and an index keep their values" \
   "${launched}"$'@line_started\t3\n@variable_changed\t3\t@steps\t[1, 2]\n@line_started\t4\n@line_started\t5\nprogram_started\t0\nmove\t5\n' "2" 0
 
+# A `use v6` line must stay first, and a pod block must start its own line,
+# so the trace puts no call in front of either.
+version_dir="$(mktemp -d)"
+cp program-tests/maze/Interop.rakumod program-tests/maze/Maze.rakumod "${version_dir}"
+printf 'use v6.d;\nuse Maze;\n\n=begin pod\nWalks one step.\n=end pod\n\nmy $steps = 1;\nmove;\n' > "${version_dir}/main.raku"
+bin/build-program.sh "${version_dir}" > /dev/null 2>&1
+program_dir="${version_dir}" check "a program with use v6 and a pod block is traced" \
+  "${launched}"$'@line_started\t8\n@variable_changed\t8\t$steps\t1\n@line_started\t9\nprogram_started\t0\nmove\t9\n' "" 0
+
+# After `unit module`, the rest of the file is the module's body, and it runs
+# as the program, so its lines are traced too.
+module_dir="$(mktemp -d)"
+cp program-tests/maze/Interop.rakumod program-tests/maze/Maze.rakumod "${module_dir}"
+printf 'unit module Walker;\nuse Maze;\n\nsub walk { move }\n\nwalk;\n' > "${module_dir}/main.raku"
+bin/build-program.sh "${module_dir}" > /dev/null 2>&1
+program_dir="${module_dir}" check "a program that starts with unit module is traced" \
+  "${launched}"$'@line_started\t1\n@line_started\t4\n@line_started\t6\n@line_started\t4\nprogram_started\t0\nmove\t4\n' "" 0
+
 # The build traces the program first, and checks main.raku itself only when
 # that fails, so an error still names the student's own line.
 syntax_dir="$(mktemp -d)"

@@ -70,7 +70,9 @@ If that works, `main.raku` compiles too, so the build does no other check.
 If it doesn't, the build checks `main.raku` with `raku -c`, so any error names the student's own code, and if `main.raku` compiles, it copies it to `.trace` as it is, to run untraced.
 The Dockerfile precompiles both modules in `bin`, and `bin/run-program.sh` runs `raku -I.. -I/opt/test-runner/bin main.raku` in `.trace`, so errors and backtraces name `main.raku` and its lines as before.
 The script runs in `.trace` with `-I..` too, because Raku files each precompiled module under the path given to `-I`.
-A package's body and a `BEGIN` block run while the program compiles, so only the subs and methods inside a package are traced.
+A module's body, including the rest of the file after `unit module`, is traced like the program's own lines.
+Inside a class, role or grammar, and in a `BEGIN` block, only the subs and methods are traced.
+The build leaves a `use v6` line and pod blocks as they are, because each must start its own line, so the tracer puts no call in front of them.
 A statement with `if` or `for` after it, such as `$x = 1 if $y`, sends no variable.
 A 10,000-line trace of a loop that sets two variables on each turn takes about 1.1 seconds.
 
