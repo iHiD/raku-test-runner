@@ -20,7 +20,7 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\n' > "${INTEROP_CALLS}"
 fi
 
 input_dir="${1%/}"
@@ -33,11 +33,13 @@ cd "${input_dir}" || exit 1
 export HOME='/tmp'
 
 # Nothing is listening on the pipes during a build, so their paths are removed.
+# Exceptions::Worlds sends a compile error to the path in WORLDS_ERRORS_TO instead.
+errors_to="${INTEROP_CALLS:-}"
 unset INTEROP_CALLS INTEROP_REPLIES
 
-# WorldsLineTrace and WorldsTraceLines are in bin, and the Dockerfile
-# precompiles them. The program's folder comes first on the module path, so
-# Raku writes the precompiled copies of its own modules there.
+# The Worlds modules are in bin, and the Dockerfile precompiles them. The
+# program's folder comes first on the module path, so Raku writes the
+# precompiled copies of its own modules there.
 
 # .trace/main.raku is main.raku with calls that send each line it runs, and
 # bin/run-program.sh runs it. bin/trace-lines.raku writes it, and checks that it
@@ -52,8 +54,9 @@ fi
 
 # Otherwise main.raku is checked as it is, so any error names the student's own
 # code. raku -c compiles main.raku without running it, and precompiles each
-# module it uses.
-output="$(raku -I. -I"${bin_dir}" -c main.raku 2>&1)"
+# module it uses. Exceptions::Worlds sends a compile error to the calls pipe as data.
+output="$(WORLDS_ERRORS_TO="${errors_to}" RAKU_EXCEPTIONS_HANDLER=Worlds \
+    raku -I. -I"${bin_dir}" -MExceptions::Worlds -c main.raku 2>&1)"
 exit_code=$?
 
 # run-program.sh compiles main.raku again, so a warning is printed there.

@@ -54,7 +54,7 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program's output, error output and exit code are Raku's own.
 `bin/run-program-tests.sh` tests both scripts with the programs in `program-tests`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.executed_lines`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout`, `programs.executed_lines` and `programs.structured_errors`, separated by tabs.
 
 While the program runs, it sends each line of `main.raku` before the line runs, as `@line_started` and the line.
 A line starts at each statement, inside subs, methods and blocks too, and several statements on one line make one `@line_started`.
@@ -75,6 +75,18 @@ Inside a class, role or grammar, and in a `BEGIN` block, only the subs and metho
 The build leaves a `use v6` line and pod blocks as they are, because each must start its own line, so the tracer puts no call in front of them.
 A statement with `if` or `for` after it, such as `$x = 1 if $y`, sends no variable.
 A 10,000-line trace of a loop that sets two variables on each turn takes about 1.1 seconds.
+
+If `main.raku` doesn't compile, the build also sends the error on the calls pipe as `@error_raised`, with the line, the error's class as the type, the message, and `file` and `raw`.
+The kind is `syntax` for an `X::Syntax` error, such as a missing semicolon, and `compile` for any other, such as a name that isn't declared.
+If Rakudo reports several errors at once, each one is sent.
+
+If the program stops with an error that nothing catches, it sends `@error_raised` with the kind `runtime`, the line, the exception's class and its message, then one `@error_frame_added` for each place in `main.raku` that was running, innermost first, with the sub's name.
+
+Rakudo hands an error that nothing catches to `Exceptions::<name>` when `RAKU_EXCEPTIONS_HANDLER` names it and the class is loaded.
+The Dockerfile precompiles `bin/Exceptions/Worlds.rakumod`, and the build and `bin/run-program.sh` set `RAKU_EXCEPTIONS_HANDLER=Worlds` and load it with `-I/opt/test-runner/bin -MExceptions::Worlds`.
+It sends the events, and Rakudo then prints the error as it always does.
+The build removes `INTEROP_CALLS`, so it passes the pipe's path in `WORLDS_ERRORS_TO`.
+The interop layer's stop with `exit` sends no error.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests

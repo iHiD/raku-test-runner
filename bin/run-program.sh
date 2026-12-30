@@ -25,7 +25,7 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\n' >&9
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\n' >&9
 fi
 
 input_dir="${1%/}"
@@ -38,5 +38,7 @@ export HOME='/tmp'
 
 # The build puts the traced copy of main.raku in .trace. Running it from there
 # keeps the file's name, main.raku, in errors and backtraces.
+# Exceptions::Worlds sends an error that nothing catches to the calls pipe as data.
 cd .trace || exit 1
-exec raku -I.. -I"${bin_dir}" main.raku
+export RAKU_EXCEPTIONS_HANDLER=Worlds
+exec raku -I.. -I"${bin_dir}" -MExceptions::Worlds main.raku

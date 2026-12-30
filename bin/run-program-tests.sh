@@ -14,7 +14,7 @@
 set -uo pipefail
 
 # bin/run-program.sh sends this line before the program starts.
-launched=$'@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\n'
+launched=$'@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\n'
 exit_code=0
 
 function fail {
@@ -153,6 +153,23 @@ if [[ "${build_exit_code}" == 0 && -z "${build_output}" ]] \
   echo "${name}: passed"
 else
   fail "${name}" "exit code: ${build_exit_code}" "output: ${build_output}" "trace: $(cat "${begin_dir}/.trace/main.raku")"
+fi
+
+error_dir="$(mktemp -d)"
+cp program-tests/runtime-error/* "${error_dir}"
+bin/build-program.sh "${error_dir}" > /dev/null 2>&1
+program_dir="${error_dir}" check "an error that nothing catches comes back as data" \
+  "$(cat program-tests/runtime-error/expected_calls.txt)"$'\n' \
+  $'Attempt to divide 1 by zero using div\n  in sub first-step at main.raku line 4\n  in block <unit> at main.raku line 8' 1
+
+name="a compile error is also sent as data"
+: > "${broken_dir}/build-calls"
+INTEROP_CALLS="${broken_dir}/build-calls" bin/build-program.sh "${broken_dir}" > /dev/null 2>&1
+event="$(sed -n 2p "${broken_dir}/build-calls" | cut -f 1-4)"
+if [[ "${event}" == $'@error_raised\tcompile\t3\tX::Undeclared' ]]; then
+  echo "${name}: passed"
+else
+  fail "${name}" "event: ${event}"
 fi
 
 name="a compile error names its line and fails the build"
