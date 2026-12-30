@@ -1,0 +1,23 @@
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.executed_lines	programs.structured_errors	programs.stdout_per_line
+@line_started	3
+@line_started	8
+@line_started	3
+@variable_changed	3	$name	"maze"
+@line_started	4
+@stdout_written	4	Hello, 
+@line_started	5
+@stdout_written	5	maze\n
+@line_started	9
+program_started	0
+move	9
+@line_started	10
+@stdout_written	10	a\tb\n
+@line_started	11
+@stdout_written	11	2 moves\n
+@line_started	12
+@stdout_written	12	42\n
+@line_started	13
+@stdout_written	13	1
+@stdout_written	13	2
+@line_started	14
+@stdout_written	14	[1 2]\n

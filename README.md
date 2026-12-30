@@ -54,7 +54,7 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program's output, error output and exit code are Raku's own.
 `bin/run-program-tests.sh` tests both scripts with the programs in `program-tests`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout`, `programs.executed_lines` and `programs.structured_errors`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout`, `programs.executed_lines`, `programs.structured_errors` and `programs.stdout_per_line`, separated by tabs.
 
 While the program runs, it sends each line of `main.raku` before the line runs, as `@line_started` and the line.
 A line starts at each statement, inside subs, methods and blocks too, and several statements on one line make one `@line_started`.
@@ -68,7 +68,7 @@ The calls are on the lines of the statements, so every line keeps its number.
 The script then compiles the copy without running it, as `raku -c` does, and writes it to `.trace/main.raku`.
 If that works, `main.raku` compiles too, so the build does no other check.
 If it doesn't, the build checks `main.raku` with `raku -c`, so any error names the student's own code, and if `main.raku` compiles, it copies it to `.trace` as it is, to run untraced.
-The Dockerfile precompiles both modules in `bin`, and `bin/run-program.sh` runs `raku -I.. -I/opt/test-runner/bin main.raku` in `.trace`, so errors and backtraces name `main.raku` and its lines as before.
+The Dockerfile precompiles both modules in `bin`, and `bin/run-program.sh` runs `main.raku` in `.trace` with `-I.. -I/opt/test-runner/bin`, so errors and backtraces name `main.raku` and its lines as before.
 The script runs in `.trace` with `-I..` too, because Raku files each precompiled module under the path given to `-I`.
 A module's body, including the rest of the file after `unit module`, is traced like the program's own lines.
 Inside a class, role or grammar, and in a `BEGIN` block, only the subs and methods are traced.
@@ -87,6 +87,14 @@ The Dockerfile precompiles `bin/Exceptions/Worlds.rakumod`, and the build and `b
 It sends the events, and Rakudo then prints the error as it always does.
 The build removes `INTEROP_CALLS`, so it passes the pipe's path in `WORLDS_ERRORS_TO`.
 The interop layer's stop with `exit` sends no error.
+
+Each print reaches the caller as `@stdout_written`, with the line of `main.raku` that printed it and the text, in order with the world's calls.
+The text goes to the calls pipe in place of the program's output.
+Each call to `print`, `say`, `put` or `printf`, as a sub or as a method on `$*OUT`, is one event.
+A print inside a sub names the line in the sub, and a print from another file names the line in `main.raku` that led there.
+`bin/run-program.sh` loads `WorldsStdout` with `-MWorldsStdout` before `main.raku`, and it puts its own handle in place of `$*OUT`, which reads the line from Raku's backtrace.
+The Dockerfile precompiles `bin/WorldsStdout.rakumod`, and `bin/run-program.sh` loads it with `-I/opt/test-runner/bin`.
+Output to `$*ERR`, such as from `note`, is left alone.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests

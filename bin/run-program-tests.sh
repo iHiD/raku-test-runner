@@ -14,7 +14,7 @@
 set -uo pipefail
 
 # bin/run-program.sh sends this line before the program starts.
-launched=$'@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\n'
+launched=$'@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\n'
 exit_code=0
 
 function fail {
@@ -77,11 +77,11 @@ else
 fi
 
 check "calls carry their lines and replies reach the program" \
-  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n@line_started\t4\ncan_move\t4\n@line_started\t5\nturn_left\t5\n@line_started\t10\n@line_started\t11\n' "finished" 3 \
+  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n@line_started\t4\ncan_move\t4\n@line_started\t5\nturn_left\t5\n@line_started\t10\n@stdout_written\t10\tfinished\\n\n@line_started\t11\n' "" 3 \
   'ok' 'ok' 'ok\ttrue' 'ok'
 
 check "a false reply takes the other branch" \
-  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n@line_started\t4\ncan_move\t4\n@line_started\t8\nturn_right\t8\n@line_started\t10\n@line_started\t11\n' "finished" 3 \
+  "${launched}"$'@line_started\t3\nprogram_started\t0\nmove\t3\n@line_started\t4\ncan_move\t4\n@line_started\t8\nturn_right\t8\n@line_started\t10\n@stdout_written\t10\tfinished\\n\n@line_started\t11\n' "" 3 \
   'ok' 'ok' 'ok\tfalse' 'ok'
 
 check "an error reply stops the program with exit code 1" \
@@ -105,7 +105,7 @@ cp program-tests/maze/Interop.rakumod program-tests/maze/Maze.rakumod "${bracket
 printf 'use Maze;\n\nmy @steps = [1, 2];\nsay @steps[1];\nmove;\n' > "${brackets_dir}/main.raku"
 bin/build-program.sh "${brackets_dir}" > /dev/null 2>&1
 program_dir="${brackets_dir}" check "a list and an index keep their values" \
-  "${launched}"$'@line_started\t3\n@variable_changed\t3\t@steps\t[1, 2]\n@line_started\t4\n@line_started\t5\nprogram_started\t0\nmove\t5\n' "2" 0
+  "${launched}"$'@line_started\t3\n@variable_changed\t3\t@steps\t[1, 2]\n@line_started\t4\n@stdout_written\t4\t2\\n\n@line_started\t5\nprogram_started\t0\nmove\t5\n' "" 0
 
 # A `use v6` line must stay first, and a pod block must start its own line,
 # so the trace puts no call in front of either.
@@ -171,6 +171,12 @@ if [[ "${event}" == $'@error_raised\tcompile\t3\tX::Undeclared' ]]; then
 else
   fail "${name}" "event: ${event}"
 fi
+
+output_dir="$(mktemp -d)"
+cp program-tests/output/* "${output_dir}"
+bin/build-program.sh "${output_dir}" > /dev/null 2>&1
+program_dir="${output_dir}" check "each print comes with the line that printed it" \
+  "$(cat program-tests/output/expected_calls.txt)"$'\n' "" 0
 
 name="a compile error names its line and fails the build"
 build_output="$(bin/build-program.sh "${broken_dir}" 2>&1)"
